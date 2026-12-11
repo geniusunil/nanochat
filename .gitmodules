@@ -1,0 +1,3 @@
+[submodule "rustbpe"]
+	path = rustbpe
+	url = https://github.com/karpathy/rustbpe.git
