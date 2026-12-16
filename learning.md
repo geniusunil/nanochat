@@ -18,6 +18,10 @@ There's a clean split of responsibilities:
 
 Training the BPE merges: done by rustbpe — a small Rust extension (see the ./rustbpe submodule) because counting billions of byte-pairs in pure Python is painfully slow. This runs once, in scripts/tok_train.py.
 Using the tokenizer (encode/decode) at train and inference time: done by OpenAI's tiktoken library, because it's a heavily optimized Rust-backed encoder built for exactly this. nanochat trains the vocab with one library and serves it with another — tokenizer.py:42-61 shows the handoff: rustbpe produces mergeable_ranks (the merge table), which gets handed to tiktoken.Encoding(...).
+
+assert vocab_size_no_special >= 256, f"vocab_size_no_special must be at least 256, got {vocab_size_no_special}"
+here 
+
 The split pattern. Before BPE even runs, text is chopped into rough chunks via a regex (tokenizer.py:26) — this is the same trick GPT-2/4 use. Why? Without it, BPE would happily merge across word boundaries or merge punctuation into words in weird inconsistent ways (e.g. "dog." and "dog!" sharing no structure). The regex pre-splits into categories (words, numbers, punctuation runs, whitespace) and BPE merges within each chunk only. One deliberate deviation from GPT-4 here: numbers are capped at \p{N}{1,2} (max 2 digits per token) instead of GPT-4's 3, because at nanochat's smaller 32K vocab, burning tokens on long numbers wasn't worth it — the comment at tokenizer.py:23-25 notes this was empirically tuned.
 
 Special tokens. Look at tokenizer.py:9-21 — these aren't learned by BPE, they're bolted on as reserved IDs after training:
@@ -106,3 +110,5 @@ Manual resume — claude --resume <session-id> on another machine, but only work
 For your use case (pop open this exact nanochat lesson from your phone or another laptop later), Remote Control is the one to use.
 
 Back to the lesson whenever you're ready — want Lesson 2: the GPT architecture, or more on tokenization first?
+
+
